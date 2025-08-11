@@ -1,0 +1,16 @@
+{
+  "name": "chemlab-xr",
+  "version": "0.0.1",
+  "description": "Virtual chemical mixing simulator packaged with Capacitor",
+  "scripts": {
+    "build": "echo \"No build step required\"",
+    "start": "npx http-server www -c-1 -p 8080"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/android": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
