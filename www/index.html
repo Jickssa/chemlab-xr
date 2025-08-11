@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='UTF-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+  <title>ChemLab XR v2</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f0f8;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #1a237e;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    #container {
+      max-width: 800px;
+      margin: 20px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    label { display: block; margin-top: 10px; }
+    select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      font-size: 16px;
+    }
+    #beaker {
+      width: 100%;
+      height: 300px;
+      background: #fafafa;
+      border-radius: 0 0 80px 80px;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #ccc;
+    }
+    #fluid {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 0;
+      background: #2196f3;
+      transition: height 1s, background-color 1s;
+    }
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.8);
+      animation: rise 4s infinite;
+    }
+    @keyframes rise {
+      0% { transform: translateY(0) scale(0.3); opacity: 1; }
+      100% { transform: translateY(-300px) scale(1); opacity: 0; }
+    }
+    #output {
+      margin-top: 20px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      background: #f9f9ff;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ChemLab XR v2</h1>
+    <p>Virtual chemical mixing simulator</p>
+  </header>
+  <div id='container'>
+    <label for='chem1'>Select first chemical:</label>
+    <select id='chem1'></select>
+    <label for='chem2'>Select second chemical:</label>
+    <select id='chem2'></select>
+    <button id='mixBtn'>Mix</button>
+    <div id='beaker'>
+      <div id='fluid'></div>
+    </div>
+    <div id='output'></div>
+  </div>
+  <script>
+    const chemicals = {
+      'Water': { color: '#2196f3' },
+      'Sodium Hydroxide': { color: '#8bc34a' },
+      'Hydrochloric Acid': { color: '#f44336' },
+      'Copper Sulfate': { color: '#0097a7' },
+      'Silver Nitrate': { color: '#9c27b0' },
+      'Potassium Iodide': { color: '#ff9800' }
+    };
+    const reactions = {
+      'Sodium Hydroxide+Hydrochloric Acid': {
+        products: 'Sodium chloride + water',
+        description: 'Neutralization occurs producing salt and water. Slight exothermic heat.',
+        color: '#ffffff',
+        precipitate: false,
+        gas: false,
+        tempChange: '+5°C',
+        safety: 'Wear gloves and goggles.'
+      },
+      'Silver Nitrate+Sodium Hydroxide': {
+        products: 'Silver oxide precipitate + water',
+        description: 'Brown precipitate of silver oxide forms.',
+        color: '#795548',
+        precipitate: true,
+        gas: false,
+        tempChange: '+2°C',
+        safety: 'Avoid skin contact.'
+      },
+      'Silver Nitrate+Potassium Iodide': {
+        products: 'Silver iodide precipitate + potassium nitrate',
+        description: 'A yellow precipitate known as golden rain forms.',
+        color: '#fdd835',
+        precipitate: true,
+        gas: false,
+        tempChange: '+1°C',
+        safety: 'Shield eyes.'
+      },
+      'Copper Sulfate+Sodium Hydroxide': {
+        products: 'Copper hydroxide precipitate + sodium sulfate',
+        description: 'Blue precipitate forms.',
+        color: '#64b5f6',
+        precipitate: true,
+        gas: false,
+        tempChange: '+1°C',
+        safety: 'Wear protective gear.'
+      },
+      'Hydrochloric Acid+Potassium Iodide': {
+        products: 'Hydrogen iodide + potassium chloride',
+        description: 'No visible precipitate but strong acidic solution forms.',
+        color: '#ff7043',
+        precipitate: false,
+        gas: false,
+        tempChange: '+3°C',
+        safety: 'Handle with care.'
+      },
+      'Water+Hydrochloric Acid': {
+        products: 'Diluted hydrochloric acid',
+        description: 'Acid dilutes releasing heat.',
+        color: '#e57373',
+        precipitate: false,
+        gas: false,
+        tempChange: '+2°C',
+        safety: 'Add acid to water slowly.'
+      }
+    };
+    const chem1Sel = document.getElementById('chem1');
+    const chem2Sel = document.getElementById('chem2');
+    function populate() {
+      Object.keys(chemicals).forEach(name => {
+        const o1 = document.createElement('option');
+        o1.value = name;
+        o1.textContent = name;
+        chem1Sel.appendChild(o1);
+        const o2 = document.createElement('option');
+        o2.value = name;
+        o2.textContent = name;
+        chem2Sel.appendChild(o2);
+      });
+    }
+    populate();
+    document.getElementById('mixBtn').addEventListener('click', () => {
+      const c1 = chem1Sel.value;
+      const c2 = chem2Sel.value;
+      if (!c1 || !c2) return;
+      const keyF = c1 + '+' + c2;
+      const keyR = c2 + '+' + c1;
+      const reaction = reactions[keyF] || reactions[keyR];
+      const fluid = document.getElementById('fluid');
+      const output = document.getElementById('output');
+      fluid.style.height = '50%';
+      fluid.style.backgroundColor = '#cccccc';
+      document.querySelectorAll('.bubble').forEach(b => b.remove());
+      let html = '';
+      if (reaction) {
+        fluid.style.backgroundColor = reaction.color;
+        html += '<h3>Products: ' + reaction.products + '</h3>';
+        html += '<p>' + reaction.description + '</p>';
+        html += '<p><strong>Temperature change:</strong> ' + reaction.tempChange + '</p>';
+        if (reaction.precipitate) html += '<p><strong>Observation:</strong> Precipitate forms.</p>';
+        if (reaction.gas) html += '<p><strong>Observation:</strong> Gas is released.</p>';
+        html += '<p><strong>Safety:</strong> ' + reaction.safety + '</p>';
+        if (reaction.gas) {
+          for (let i = 0; i < 20; i++) {
+            const bub = document.createElement('div');
+            bub.className = 'bubble';
+            bub.style.left = Math.random() * 90 + '%';
+            const size = 5 + Math.random() * 15;
+            bub.style.width = bub.style.height = size + 'px';
+            document.getElementById('beaker').appendChild(bub);
+          }
+        }
+      } else {
+        const col = mixColors(chemicals[c1].color, chemicals[c2].color);
+        fluid.style.backgroundColor = col;
+        html += '<h3>No documented reaction.</h3>';
+        html += '<p>The mixture shows blended colors but no precipitation or gas formation.</p>';
+        html += '<p><strong>Safety:</strong> Handle unknown mixtures with caution.</p>';
+      }
+      output.innerHTML = html;
+    });
+    function mixColors(a, b) {
+      const av = parseInt(a.slice(1), 16);
+      const bv = parseInt(b.slice(1), 16);
+      const r = ((av >> 16) + (bv >> 16)) >> 1;
+      const g = (((av >> 8) & 0xFF) + ((bv >> 8) & 0xFF)) >> 1;
+      const bl = ((av & 0xFF) + (bv & 0xFF)) >> 1;
+      return '#' + ((r << 16 | g << 8 | bl).toString(16).padStart(6, '0'));
+    }
+    document.getElementById('fluid').style.height = '30%';
+  </script>
+</body>
+</html>
