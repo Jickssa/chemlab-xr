@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ChemLab XR</string>
+    <string name="title_activity_main">ChemLab XR</string>
+    <string name="package_name">com.chemlab.xr</string>
+    <string name="custom_url_scheme">com.chemlab.xr</string>
+</resources>
