@@ -3,52 +3,90 @@
 <head>
   <meta charset='UTF-8'>
   <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+  <meta name='theme-color' content='#1a237e'>
+  <meta name='description' content='A virtual chemical mixing simulator for safe learning.'>
+  <link rel='icon' href='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><text y=%2252%22 font-size=%2252%22>⚗️</text></svg>'>
   <title>ChemLab XR v2</title>
   <style>
+    :root {
+      color-scheme: light;
+      --primary: #1a237e;
+      --accent: #3949ab;
+      --surface: #ffffff;
+      --text: #202124;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: Arial, sans-serif;
-      background-color: #f0f0f8;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f0f2f8;
+      color: var(--text);
       margin: 0;
       padding: 0;
     }
     header {
-      background-color: #1a237e;
+      background: linear-gradient(135deg, #1a237e, #3949ab);
       color: white;
-      padding: 20px;
+      padding: 24px 16px;
       text-align: center;
     }
+    header h1 { margin: 0 0 6px; }
+    header p { margin: 0; opacity: 0.9; }
     #container {
-      max-width: 800px;
+      max-width: 860px;
       margin: 20px auto;
-      background: white;
-      padding: 20px;
-      border-radius: 8px;
-      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      background: var(--surface);
+      padding: clamp(16px, 4vw, 28px);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(26,35,126,0.12);
     }
-    label { display: block; margin-top: 10px; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    label { display: block; margin-bottom: 6px; font-weight: 700; }
     select, button {
       width: 100%;
-      padding: 10px;
-      margin-top: 5px;
+      min-height: 44px;
+      padding: 10px 12px;
       font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #aeb4c6;
+      background: white;
+    }
+    select:focus-visible, button:focus-visible {
+      outline: 3px solid rgba(57,73,171,0.28);
+      outline-offset: 2px;
+    }
+    #mixBtn {
+      margin: 16px 0;
+      border: 0;
+      color: white;
+      background: var(--accent);
+      font-weight: 800;
+      cursor: pointer;
+    }
+    #mixBtn:disabled {
+      background: #9da3b5;
+      cursor: not-allowed;
     }
     #beaker {
       width: 100%;
-      height: 300px;
-      background: #fafafa;
-      border-radius: 0 0 80px 80px;
+      height: clamp(220px, 38vh, 320px);
+      background: linear-gradient(90deg, rgba(255,255,255,0.8), #fafafa);
+      border: 2px solid #bfc4d1;
+      border-radius: 8px 8px 80px 80px;
       position: relative;
       overflow: hidden;
-      border: 2px solid #ccc;
     }
     #fluid {
       position: absolute;
       bottom: 0;
       left: 0;
       width: 100%;
-      height: 0;
+      height: 30%;
       background: #2196f3;
-      transition: height 1s, background-color 1s;
+      transition: height 700ms ease, background-color 700ms ease;
     }
     .bubble {
       position: absolute;
@@ -62,10 +100,18 @@
     }
     #output {
       margin-top: 20px;
-      padding: 10px;
-      border: 1px solid #ddd;
-      background: #f9f9ff;
-      border-radius: 4px;
+      min-height: 48px;
+      padding: 14px;
+      border: 1px solid #dde0ea;
+      background: #f8f9ff;
+      border-radius: 8px;
+    }
+    #output h3 { margin-top: 0; }
+    #output p { margin: 8px 0; }
+    .safety { color: #7a2e00; }
+    @media (max-width: 600px) {
+      .controls { grid-template-columns: 1fr; }
+      #container { margin: 12px; }
     }
   </style>
 </head>
@@ -75,11 +121,17 @@
     <p>Virtual chemical mixing simulator</p>
   </header>
   <div id='container'>
-    <label for='chem1'>Select first chemical:</label>
-    <select id='chem1'></select>
-    <label for='chem2'>Select second chemical:</label>
-    <select id='chem2'></select>
-    <button id='mixBtn'>Mix</button>
+    <div class='controls'>
+      <div>
+        <label for='chem1'>First chemical</label>
+        <select id='chem1' aria-label='First chemical'></select>
+      </div>
+      <div>
+        <label for='chem2'>Second chemical</label>
+        <select id='chem2' aria-label='Second chemical'></select>
+      </div>
+    </div>
+    <button id='mixBtn' type='button'>Mix chemicals</button>
     <div id='beaker'>
       <div id='fluid'></div>
     </div>
@@ -152,6 +204,8 @@
     };
     const chem1Sel = document.getElementById('chem1');
     const chem2Sel = document.getElementById('chem2');
+    const mixBtn = document.getElementById('mixBtn');
+    const output = document.getElementById('output');
     function populate() {
       Object.keys(chemicals).forEach(name => {
         const o1 = document.createElement('option');
@@ -165,10 +219,20 @@
       });
     }
     populate();
-    document.getElementById('mixBtn').addEventListener('click', () => {
+    function updateMixState() {
+      const sameChemical = chem1Sel.value === chem2Sel.value;
+      mixBtn.disabled = sameChemical;
+      output.innerHTML = sameChemical
+        ? '<p>Select two different chemicals to mix.</p>'
+        : '<p>Choose a pair, then press <strong>Mix chemicals</strong>.</p>';
+    }
+    chem1Sel.addEventListener('change', updateMixState);
+    chem2Sel.addEventListener('change', updateMixState);
+    updateMixState();
+    mixBtn.addEventListener('click', () => {
       const c1 = chem1Sel.value;
       const c2 = chem2Sel.value;
-      if (!c1 || !c2) return;
+      if (!c1 || !c2 || c1 === c2) return;
       const keyF = c1 + '+' + c2;
       const keyR = c2 + '+' + c1;
       const reaction = reactions[keyF] || reactions[keyR];
